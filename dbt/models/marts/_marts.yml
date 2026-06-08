@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_weather
+    description: "Flattened, typed weather readings: one row per city per API pull."
+    columns:
+      - name: location_index
+        description: "Array position from the API response (0=Stockholm, 1=Gothenburg, 2=Malmo, 3=Umea)."
+      - name: observed_at
+        description: "Observation timestamp reported by Open-Meteo (Europe/Stockholm)."
+      - name: temperature_c
+        description: "Air temperature at 2m, in Celsius."
+
+  - name: fct_weather_observations
+    description: "Deduplicated fact table: one observation per city per reading time, enriched with city name."
+    columns:
+      - name: city
+        description: "Swedish city name, sourced from the dim_city seed."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city
+      - name: observed_at
+        description: "Observation timestamp."
+        data_tests:
+          - not_null
+      - name: temperature_c
+        description: "Deduplicated air temperature, Celsius."
+        data_tests:
+          - not_null
+
+  - name: agg_weather_daily
+    description: "Daily per-city temperature and humidity aggregates, built for Tableau."
+    columns:
+      - name: avg_temp_c
+        description: "Mean temperature for the city-day."
+        data_tests:
+          - not_null
